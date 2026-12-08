@@ -26,3 +26,7 @@ Thumbs.db
 # Test coverage data (tests/run_tests.py --coverage)
 .coverage
 .coverage.*
+
+# AI Video Studio data
+studio-data/
+studio-output/

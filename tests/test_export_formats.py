@@ -155,8 +155,10 @@ class OutputSize(unittest.TestCase):
         self.assertEqual(render.out_size({"aspect": "9:16"}), (1080, 1920))
         self.assertEqual(render.out_size({"aspect": "4:5"}), (1080, 1350))
         self.assertEqual(render.out_size({"aspect": "1:1"}), (1080, 1080))
+        self.assertEqual(render.out_size({"aspect": "16:9"}), (1920, 1080))  # horizontal (studio)
+        self.assertEqual(render.face_crop_w(1920, 1080, 1920, 1080), 1920)
         with self.assertRaises(ClipperError):
-            render.out_size({"aspect": "16:9"})
+            render.out_size({"aspect": "21:9"})
 
     def test_face_crop_width(self):
         self.assertEqual(render.face_crop_w(1920, 1080), 608)                # 9:16, as before
@@ -225,8 +227,10 @@ class AspectConfig(unittest.TestCase):
         self.assertEqual(normalize_aspect(61), "1:1")     # unquoted 1:1
         self.assertEqual(normalize_aspect(556), "9:16")   # unquoted 9:16
         self.assertEqual(normalize_aspect("1x1"), "1:1")
+        self.assertEqual(normalize_aspect("16:9"), "16:9")
+        self.assertEqual(normalize_aspect(969), "16:9")   # unquoted 16:9
         with self.assertRaises(ClipperError):
-            normalize_aspect("16:9")
+            normalize_aspect("21:9")
 
     def test_load_config(self):
         self.assertEqual(load_config()["aspect"], "9:16")

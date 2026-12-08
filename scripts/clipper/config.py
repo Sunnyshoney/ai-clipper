@@ -15,7 +15,7 @@ DEFAULT_CONFIG = PLUGIN_ROOT / "config.default.yaml"
 # Campaign-file keys that override top-level settings.
 CAMPAIGN_TOP_LEVEL = {"min_seconds", "max_seconds", "reframe", "clips_per_video", "niche",
                       "language", "split", "captions", "variation", "schedule", "aspect"}
-ASPECTS = ("9:16", "4:5", "1:1")
+ASPECTS = ("9:16", "4:5", "1:1", "16:9")
 CAMPAIGN_FIELDS = {"name", "brief", "required_mentions", "required_hashtags", "extra_hashtags",
                    "banned_words", "required_terms", "notes"}
 
@@ -54,7 +54,7 @@ def normalize_aspect(value) -> str:
         value = f"{value // 60}:{value % 60}"
     v = str(value).strip().lower().replace(" ", "").replace("x", ":").replace("/", ":")
     if v not in ASPECTS:
-        raise ClipperError(f"aspect must be \"9:16\", \"4:5\" or \"1:1\" (got {value!r}).")
+        raise ClipperError(f"aspect must be \"9:16\", \"4:5\", \"1:1\" or \"16:9\" (got {value!r}).")
     return v
 
 
