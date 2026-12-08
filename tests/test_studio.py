@@ -260,7 +260,9 @@ def test_token_required_when_set(tmp_path, monkeypatch):
     assert c.get("/api/health").status_code == 401
     assert c.get("/api/health", headers={"X-Studio-Token": "s3cret"}).status_code == 200
     r = c.get("/?token=s3cret")
-    assert r.status_code == 200 and "studio_token" in r.headers.get("Set-Cookie", "")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/") and "token" not in r.headers["Location"]
+    assert "studio_token" in r.headers.get("Set-Cookie", "")
+    assert c.get("/api/health").status_code == 200  # cookie now set
 
 
 def test_restart_marks_stale_jobs_failed(tmp_path):
@@ -270,3 +272,29 @@ def test_restart_marks_stale_jobs_failed(tmp_path):
     job["status"] = "running"
     (s.folder(job["id"]) / "job.json").write_text(json.dumps(job))
     assert JobStore(tmp_path).get(job["id"])["status"] == "failed"
+
+
+def test_cross_site_post_and_foreign_host_refused(client):
+    data = {"module": "create", "instruction": "x"}
+    assert client.post("/api/jobs", data=data, headers={"Origin": "https://evil.example"}).status_code == 403
+    assert client.post("/api/jobs", data=data, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert client.get("/api/jobs", headers={"Host": "attacker.example"}).status_code == 403  # DNS rebinding
+    assert client.post("/api/jobs", data=data, headers={"Origin": "http://localhost"}).status_code == 201
+
+
+def test_same_name_uploads_kept_apart(client):
+    data = {"module": "create", "instruction": "x",
+            "media": [(io.BytesIO(b"a"), "image.jpg"), (io.BytesIO(b"b"), "image.jpg")]}
+    r = client.post("/api/jobs", data=data, content_type="multipart/form-data")
+    media = _wait(client, r.get_json()["id"])["inputs"]["media"]
+    assert len(set(media)) == 2 and [Path(m).read_bytes() for m in media] == [b"a", b"b"]
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1/a.mp4", "http://169.254.169.254/latest/x.mp4",
+                                 "http://192.168.1.5/v.mp4", "http://localhost:8765/x.mp4"])
+def test_private_urls_blocked(url, tmp_path, monkeypatch):
+    monkeypatch.delenv("STUDIO_ALLOW_PRIVATE_URLS", raising=False)
+    from studio.core.env import StudioError
+    from studio.core.ingest import fetch_url
+    with pytest.raises(StudioError, match="blocked"):
+        fetch_url(url, tmp_path)

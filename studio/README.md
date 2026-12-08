@@ -16,7 +16,7 @@ publish code at all. You review and download every file.
 ## Run it
 
 ```bash
-pip install -r scripts/requirements.txt flask      # faster-whisper, yt-dlp, opencv, ...
+pip install -r scripts/requirements.txt flask      # includes faster-whisper (speech-to-text) and yt-dlp (links)
 python -m studio serve                              # open http://127.0.0.1:8765
 python -m studio health                             # which engines are available
 ```
@@ -26,7 +26,7 @@ without one:
 
 ```bash
 STUDIO_TOKEN=$(openssl rand -hex 16) python -m studio serve --host 0.0.0.0
-# then open http://<computer-ip>:8765/?token=<token> once; a cookie keeps you signed in
+# then open http://<computer-ip>:8765/?token=<token> once; it sets a cookie and drops the token from the URL
 ```
 
 Command line:
@@ -71,6 +71,17 @@ The only change to Clipsmith itself is a new `16:9` (1920x1080) output shape, us
 4. Clipsmith snaps the boundaries, reframes, captions and encodes. If you asked for a voiceover, a spoken
    title is mixed over the opening and the original audio is ducked under it.
 
+## Privacy protections
+
+- Without a token, the server only answers requests addressed to localhost names. That blocks DNS-rebinding
+  attacks. Add extra names with `STUDIO_ALLOWED_HOSTS`.
+- Requests that create or delete jobs from another website are refused, so a page can't start jobs on you
+  (CSRF).
+- Video links that point at localhost or your local network are refused, including after redirects. Set
+  `STUDIO_ALLOW_PRIVATE_URLS=1` to allow them.
+- Free models still download once when first used: the faster-whisper weights from Hugging Face and the
+  YuNet face model. yt-dlp contacts the sites you give it links to.
+
 ## Known limits (V1)
 
 - The offline script writer only restates what the instruction says, so the narration is generic. For a
@@ -81,6 +92,8 @@ The only change to Clipsmith itself is a new `16:9` (1920x1080) output shape, us
   (the full frame over a blurred copy of itself).
 - There is no background music yet.
 - There is one worker, so jobs run one at a time.
+- "AI segment selection" is keyword (TF-IDF) and loudness scoring unless a local LLM is configured.
+- It uses Flask's built-in server: fine for private use, not for public hosting.
 
 ## Tests
 

@@ -195,6 +195,7 @@ def add_voiceover(clip: Path, text: str, out: Path, voice: str = "male", log=pri
                     "-filter_complex", fg, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac",
                     "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", str(out)],
                    check=True, capture_output=True, timeout=600)
+    vo.wav.unlink(missing_ok=True)
     log(f"Voiceover intro added ({d:.1f}s, {vo.engine}): \"{text}\"")
     return d
 
@@ -258,7 +259,9 @@ def run_clip(source: Path, instruction: str, folder: Path, subtitles: Path | Non
         write_json(folder / "moments.json", clean)
         try:
             results = render_clips(meta, clean, words, folder, cfg)
-        except Exception as e:  # noqa: BLE001 - face framing is optional; blur always works
+        except ClipperError:
+            raise  # encode/ffmpeg failures: report them, don't hide them behind a second render
+        except Exception as e:  # noqa: BLE001 - face detector errors (cv2 etc.); blur always works
             if cfg["reframe"] != "face":
                 raise
             log(f"Face framing failed ({type(e).__name__}: {str(e)[:160]}); rendering with blur framing.")

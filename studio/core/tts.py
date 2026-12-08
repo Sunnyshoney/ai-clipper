@@ -125,7 +125,9 @@ def _flite(text: str, dst: Path, voice: str) -> None:
 def _espeak(text: str, dst: Path, voice: str) -> None:
     raw = dst.with_suffix(".raw.wav")
     v = "en-us+m3" if voice == "male" else "en-us+f3"
-    subprocess.run(["espeak-ng", "-v", v, "-s", "160", "-w", str(raw), text], check=True, capture_output=True, timeout=120)
+    # Text goes through stdin, never argv, so a line starting with "-" can't become an option.
+    subprocess.run(["espeak-ng", "-v", v, "-s", "160", "-w", str(raw), "--stdin"], input=text.encode("utf-8"),
+                   check=True, capture_output=True, timeout=120)
     _to_wav(raw, dst)
 
 
