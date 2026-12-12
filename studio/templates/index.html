@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AI Video Studio</title>
+<style>
+  :root { --bg:#0b0f17; --card:#141b26; --line:#243042; --text:#e8edf5; --muted:#8a97ab; --accent:#facc15;
+          --ok:#22c55e; --bad:#ef4444; --run:#38bdf8; --r:14px; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         padding:max(12px,env(safe-area-inset-top)) 12px 40px; }
+  main { max-width:720px; margin:0 auto; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 2px 12px; }
+  h1 { font-size:20px; margin:0; letter-spacing:-.01em; }
+  .pill { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:3px 9px; }
+  .note { font-size:13px; color:var(--muted); margin:0 2px 12px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; background:var(--card); border:1px solid var(--line);
+          border-radius:var(--r); padding:4px; gap:4px; margin-bottom:12px; }
+  .tabs button { border:0; background:transparent; color:var(--muted); padding:11px; border-radius:10px; font-weight:600; font-size:15px; }
+  .tabs button.on { background:var(--accent); color:#111; }
+  form, .job { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 6px; }
+  textarea, input[type=url] { width:100%; background:#0e141e; color:var(--text); border:1px solid var(--line);
+          border-radius:10px; padding:12px; font:inherit; }
+  textarea { min-height:96px; resize:vertical; }
+  input[type=file] { width:100%; color:var(--muted); font-size:14px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chips button { border:1px solid var(--line); background:#0e141e; color:var(--text); border-radius:999px; padding:6px 10px; font-size:13px; }
+  .go { width:100%; margin-top:14px; border:0; border-radius:12px; padding:14px; font-weight:700; font-size:16px;
+        background:var(--accent); color:#111; }
+  .go:disabled { opacity:.5; }
+  .or { text-align:center; color:var(--muted); font-size:12px; margin:8px 0 0; }
+  h2 { font-size:15px; color:var(--muted); margin:22px 2px 8px; font-weight:600; }
+  .job { margin-bottom:10px; }
+  .job .top { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .job .ins { font-size:14px; margin:0; word-break:break-word; }
+  .st { font-size:12px; font-weight:700; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+  .st.done { background:#14351f; color:var(--ok); } .st.failed { background:#3a1414; color:var(--bad); }
+  .st.running, .st.queued { background:#0f2b3a; color:var(--run); }
+  .err { color:#fca5a5; font-size:13px; margin:8px 0 0; }
+  details { margin-top:8px; } summary { color:var(--muted); font-size:13px; cursor:pointer; }
+  pre { white-space:pre-wrap; font-size:12px; color:var(--muted); max-height:220px; overflow:auto; margin:6px 0 0; }
+  .out { margin-top:10px; border-top:1px solid var(--line); padding-top:10px; }
+  .out video { width:100%; max-height:70vh; background:#000; border-radius:10px; }
+  .out .meta { font-size:13px; color:var(--muted); margin:6px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row a, .row button { flex:1; text-align:center; text-decoration:none; color:var(--text); border:1px solid var(--line);
+          border-radius:10px; padding:10px; font-size:14px; background:#0e141e; }
+  .row a.primary { background:var(--accent); color:#111; border-color:var(--accent); font-weight:700; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>AI Video Studio</h1><span class="pill" id="health">v{{ version }}</span></header>
+  <p class="note">Private studio on your own machine. Free, local processing. Nothing is published &mdash; you review and download every MP4.</p>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="on" data-tab="clip">✂️ Clip a video</button>
+    <button type="button" data-tab="create">🎬 Create a video</button>
+  </div>
+
+  <form id="f" autocomplete="off">
+    <input type="hidden" name="module" value="clip">
+    <div data-for="clip">
+      <label for="video">Video file</label>
+      <input id="video" name="video" type="file" accept="video/*,audio/*">
+      <p class="or">or</p>
+      <label for="url">Video link</label>
+      <input id="url" name="url" type="url" placeholder="https://… (direct .mp4 link, or any site with yt-dlp installed)">
+      <label for="subs">Subtitles (optional .srt / .vtt — skips speech-to-text)</label>
+      <input id="subs" name="subtitles" type="file" accept=".srt,.vtt">
+    </div>
+    <div data-for="create" class="hidden">
+      <label for="media">Your images or clips (optional — otherwise scenes are generated)</label>
+      <input id="media" name="media" type="file" accept="image/*,video/*" multiple>
+    </div>
+    <label for="ins">Instruction</label>
+    <textarea id="ins" name="instruction" required></textarea>
+    <div class="chips" id="chips"></div>
+    <button class="go" id="go" type="submit">Start</button>
+  </form>
+
+  <h2>Jobs</h2>
+  <div id="jobs"><p class="note">No jobs yet.</p></div>
+</main>
+<script>
+const EX = {
+  clip: ["Make 3 vertical clips of 20-40 seconds about pricing, with captions",
+         "2 horizontal highlights about customer stories, no captions",
+         "One 30-second vertical clip about fuel costs with a voiceover intro"],
+  create: ["Create a 30-second vertical video about how small fleets cut empty miles, covering backhauls, load boards and route planning. End with: Try it free.",
+           "Make a horizontal 45 second explainer on what a load board is",
+           "Vertical 20 second video about our new feature\nScript: Posting a load now takes ten seconds. Pick the lane, set the rate, done."]
+};
+const PH = { clip: "e.g. Make 3 vertical 30-second clips about pricing, with captions and a voiceover intro",
+             create: "e.g. Create a 30-second vertical video about … covering A, B and C. End with: …\n(Add 'Script:' and your own text to narrate it word for word.)" };
+const f = document.getElementById('f'), ins = document.getElementById('ins'), go = document.getElementById('go');
+let tab = 'clip';
+function setTab(t) {
+  tab = t; f.module.value = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('[data-for]').forEach(d => d.classList.toggle('hidden', d.dataset.for !== t));
+  ins.placeholder = PH[t];
+  const c = document.getElementById('chips'); c.innerHTML = '';
+  EX[t].forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x.split('\n')[0].slice(0, 46) + '…';
+                      b.onclick = () => { ins.value = x; ins.focus(); }; c.appendChild(b); });
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+setTab('clip');
+
+f.onsubmit = async e => {
+  e.preventDefault();
+  go.disabled = true; go.textContent = 'Uploading…';
+  try {
+    const r = await fetch('api/jobs', { method: 'POST', body: new FormData(f) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    f.reset(); setTab(tab); refresh();
+  } catch (err) { alert(err.message); }
+  go.disabled = false; go.textContent = 'Start';
+};
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const openLogs = new Set();
+function render(jobs) {
+  const box = document.getElementById('jobs');
+  if (!jobs.length) { box.innerHTML = '<p class="note">No jobs yet.</p>'; return; }
+  box.innerHTML = jobs.map(j => {
+    const outs = (j.outputs || []).map(o => {
+      const u = `api/jobs/${j.id}/files/${encodeURI(o.file)}`;
+      return `<div class="out"><video src="${u}" controls playsinline preload="metadata"></video>
+        <div class="meta">${esc(o.title)} · ${o.width}×${o.height} · ${Math.round(o.duration)}s${o.reason ? ' · ' + esc(o.reason) : ''}</div>
+        <div class="row"><a class="primary" href="${u}?download=1">Download MP4</a>
+        ${o.srt ? `<a href="api/jobs/${j.id}/files/${encodeURI(o.srt)}?download=1">Captions .srt</a>` : ''}</div></div>`;
+    }).join('');
+    return `<div class="job"><div class="top"><p class="ins">${j.module === 'clip' ? '✂️' : '🎬'} ${esc(j.instruction)}</p>
+      <span class="st ${j.status}">${j.status}</span></div>
+      ${j.error ? `<p class="err">${esc(j.error)}</p>` : ''}
+      <details data-id="${j.id}" ${openLogs.has(j.id) ? 'open' : ''}><summary>Log</summary><pre>${esc((j.log || []).slice(-40).join('\n'))}</pre></details>
+      ${outs}
+      ${['done','failed'].includes(j.status) ? `<div class="row" style="margin-top:8px"><button onclick="del('${j.id}')">Delete job</button></div>` : ''}</div>`;
+  }).join('');
+  box.querySelectorAll('details').forEach(d => d.ontoggle = () => d.open ? openLogs.add(d.dataset.id) : openLogs.delete(d.dataset.id));
+}
+let last = '';
+async function refresh() {
+  try {
+    const jobs = await (await fetch('api/jobs')).json();
+    const sig = JSON.stringify(jobs.map(j => [j.id, j.status, (j.log || []).length]));
+    if (sig !== last) { last = sig; render(jobs); }
+  } catch (e) {}
+}
+async function del(id) { if (confirm('Delete this job and its files?')) { await fetch('api/jobs/' + id, { method: 'DELETE' }); refresh(); } }
+fetch('api/health').then(r => r.json()).then(h => {
+  const tts = Object.entries(h.tts).filter(([, v]) => v).map(([k]) => k).join('/') || 'none';
+  document.getElementById('health').textContent = `voice: ${tts} · whisper: ${h.faster_whisper ? 'on' : 'off'}`;
+}).catch(() => {});
+refresh(); setInterval(refresh, 2500);
+</script>
+</body>
+</html>

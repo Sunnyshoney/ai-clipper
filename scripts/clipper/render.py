@@ -1,4 +1,4 @@
-"""Reframe to 9:16 (or 4:5 / 1:1) and encode each clip in one ffmpeg pass."""
+"""Reframe to 9:16 (or 4:5 / 1:1 / 16:9) and encode each clip in one ffmpeg pass."""
 from __future__ import annotations
 
 import hashlib
@@ -20,14 +20,15 @@ OUT_W, OUT_H = 1080, 1920  # the default (9:16) output size
 LOOP_FADE_IN = 0.03   # seconds of audio fade-in at the start of a clip with a loop ending
 
 # Output sizes for the `aspect` setting. Every one is 1080 wide.
-ASPECTS = {"9:16": (1080, 1920), "4:5": (1080, 1350), "1:1": (1080, 1080)}
+ASPECTS = {"9:16": (1080, 1920), "4:5": (1080, 1350), "1:1": (1080, 1080),
+           "16:9": (1920, 1080)}  # 16:9 = horizontal (YouTube, web)
 
 
 def out_size(cfg: dict) -> tuple[int, int]:
     """(width, height) of the rendered clips for cfg['aspect'] (9:16 when unset)."""
     aspect = str(cfg.get("aspect") or "9:16")
     if aspect not in ASPECTS:
-        raise ClipperError(f"aspect must be 9:16, 4:5 or 1:1 (got {aspect!r}).")
+        raise ClipperError(f"aspect must be 9:16, 4:5, 1:1 or 16:9 (got {aspect!r}).")
     return ASPECTS[aspect]
 
 

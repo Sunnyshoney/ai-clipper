@@ -735,8 +735,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--gameplay-box", help="split mode: left,top,width,height fractions")
         p.add_argument("--min-seconds", type=float)
         p.add_argument("--max-seconds", type=float)
-        p.add_argument("--aspect", choices=["9:16", "4:5", "1:1"],
-                       help="output shape: 9:16 (1080x1920, default), 4:5 (1080x1350) or 1:1 (1080x1080)")
+        p.add_argument("--aspect", choices=["9:16", "4:5", "1:1", "16:9"],
+                       help="output shape: 9:16 (1080x1920, default), 4:5 (1080x1350), 1:1 (1080x1080) or 16:9 (1920x1080)")
         p.add_argument("--no-burn", action="store_true",
                        help="don't burn captions into the video (the .srt next to each clip is still written)")
         p.add_argument("--no-variation", action="store_true", help="turn off anti-spam variation")
